@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>上海五日四晚 · 路线图</title>
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0B0E13;--panel:#10151C;--line:#232C37;--txt:#EEF2F7;--muted:#8B96A6}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.app{height:100dvh;display:flex;flex-direction:column}
+.topbar{padding:16px 20px 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.kicker{font-size:10.5px;letter-spacing:.18em;color:var(--muted)}
+h1{margin:6px 0 0;font-size:21px;font-weight:650;letter-spacing:-.02em}
+.meta{font-size:11.5px;color:var(--muted);text-align:right;line-height:1.5}
+.meta b{color:#C9D3E0;font-weight:500}
+.days{display:flex;gap:8px;padding:8px 20px 12px;overflow-x:auto;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);color:#C3CCDA;font-size:12px;cursor:pointer;white-space:nowrap}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--c,#8B96A6)}
+.chip b{font-weight:600;color:#fff}
+.chip.active{background:#fff;color:#0B0E13;border-color:#fff}
+.chip.active b{color:#0B0E13}
+.chip.active .dt{color:#59657A}
+.mapwrap{position:relative;flex:1;min-height:0}
+#map{position:absolute;inset:0;background:#111}
+.leaflet-control-zoom a{background:#0F141B!important;color:#C9D3E0!important;border-color:var(--line)!important}
+.legend{position:absolute;left:14px;bottom:14px;z-index:600;display:flex;flex-direction:column;gap:7px;background:rgba(12,16,22,.82);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:10px 12px;font-size:11px;color:#B7C1CF}
+.legend div{display:flex;align-items:center;gap:8px}
+.ls{width:22px;border-top:3px solid #fff}.ls.metro{border-top-style:dashed}.ls.taxi{border-top-style:dotted}
+.dotp{width:9px;height:9px;border-radius:50%;background:#fff}
+.hint{position:absolute;right:14px;top:14px;z-index:600;font-size:11px;color:#9AA5B4;background:rgba(12,16,22,.8);padding:7px 10px;border-radius:9px}
+.sheet{position:relative;z-index:7;background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;height:41vh}
+.grabber{display:flex;justify-content:center;padding:8px 0 2px}
+.grabber span{width:36px;height:4px;border-radius:2px;background:#2C3641}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 20px 10px}
+.sd{font-size:11px;color:var(--muted);letter-spacing:.06em}
+.st{font-size:15px;font-weight:600;margin-top:3px}
+.stat{font-size:11px;color:#93A0B0;text-align:right;line-height:1.5;font-variant-numeric:tabular-nums}
+.timeline{list-style:none;margin:0;padding:2px 20px 28px;overflow-y:auto;flex:1}
+.tl{display:grid;grid-template-columns:50px 18px 1fr;gap:10px;padding:9px 0;cursor:pointer;border-radius:8px}
+.tl:hover,.tl.active{background:rgba(255,255,255,.05)}
+.tl .time{font-size:11.5px;color:#8A95A5;font-variant-numeric:tabular-nums;padding-top:2px}
+.tl .rail{display:flex;justify-content:center;padding-top:3px}
+.tl .rail em{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.tl .body b{display:block;font-size:13.5px;font-weight:600;color:#E9EEF5}
+.tl .body span{display:block;font-size:11.5px;color:#8D98A8;margin-top:3px;line-height:1.45}
+.tl .tag{display:inline-block;margin-left:6px;font-size:9.5px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.08);color:#AFBAC8;font-weight:500}
+.daygroup{padding:14px 0 4px;display:flex;align-items:center;gap:8px;color:#8B96A6;font-size:11px}
+.daygroup i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.daygroup::after{content:"";flex:1;height:1px;background:#222B36}
+.leaflet-popup-content-wrapper{background:rgba(12,16,22,.95);color:#E9EEF5;border:1px solid rgba(255,255,255,.1);border-radius:12px}
+.leaflet-popup-tip{background:rgba(12,16,22,.95)}
+.pop b{display:block;font-size:13.5px;margin-bottom:3px}
+.pop em{font-style:normal;color:#FFD79A;font-size:11px}
+.pop p{margin:4px 0 0;color:#9FABBA;font-size:11.5px}
+.mk{background:none!important;border:none!important}
+.mk-in{width:27px;height:27px;border-radius:50%;background:#0B0E13;border:2px solid var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;box-shadow:0 5px 16px rgba(0,0,0,.55)}
+.mk-in.solid{background:var(--c);color:#08111A;border-color:transparent;width:31px;height:31px;font-size:13px}
+.flow{animation:flow 2.6s linear infinite}@keyframes flow{to{stroke-dashoffset:-28}}
+@media(min-width:900px){.app{display:grid;grid-template-columns:1fr 380px;grid-template-rows:auto auto 1fr}.topbar,.days{grid-column:1/-1}.mapwrap{grid-row:3}.sheet{grid-row:3;height:auto;border-top:none;border-left:1px solid var(--line)}.grabber,.hint{display:none}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar"><div><div class="kicker">2026.12.09 — 12.13 · SHANGHAI</div><h1>五日四晚 · 路线全图</h1></div><div class="meta">两人同行<br><b>迪士尼 / 外滩 / 梧桐区</b></div></header>
+<nav class="days" id="days"></nav>
+<div class="mapwrap"><div id="map"></div><div class="hint">点下方时间轴，地图会飞过去</div>
+<div class="legend"><div><i class="ls"></i>步行</div><div><i class="ls metro"></i>地铁</div><div><i class="ls taxi"></i>打车 / 接驳</div><div><i class="dotp"></i>停留点</div></div></div>
+<section class="sheet"><div class="grabber"><span></span></div>
+<div class="sheet-head"><div><div class="sd" id="sheetDate">五天总览</div><div class="st" id="sheetTitle">五个片区，四晚住宿</div></div><div class="stat" id="sheetStat"></div></div>
+<ol class="timeline" id="timeline"></ol></section>
+</div>
+<script src="https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const P={
+pvg:{n:'浦东机场 T2',t:'23:25',s:'落地取行李，走接机或打车',lat:31.151166,lng:121.809834,k:'airport'},
+hotel1:{n:'维也纳酒店（崇溪路店）',t:'00:05',s:'双床房 1 晚，提前约接机与园区接驳',lat:31.109253,lng:121.711516,k:'hotel'},
+disney:{n:'上海迪士尼度假区',t:'08:00',s:'京东学生票 + 早鸟成人票，20:00 看烟花',lat:31.139662,lng:121.664671,k:'poi'},
+home:{n:'肖塘 · 家',t:'21:30',s:'5 号线肖塘站，出站步行回家',lat:30.965902,lng:121.441984,k:'home'},
+nanjing:{n:'南京东路站',t:'20:05',s:'7 号口出，往江边走',lat:31.237979,lng:121.484276,k:'metro'},
+chenyi:{n:'陈毅广场',t:'20:10',s:'外滩夜景起点，万国建筑群同框',lat:31.239018,lng:121.490437,k:'poi'},
+waibaidu:{n:'外白渡桥',t:'20:40',s:'1908 年钢桥，苏州河与陆家嘴同框',lat:31.243819,lng:121.490289,k:'poi'},
+zhapu:{n:'乍浦路桥',t:'21:20',s:'法师桥机位，竖构图最出片',lat:31.244496,lng:121.487848,k:'poi'},
+beiwaitan:{n:'北外滩滨江',t:'21:40',s:'人少一半，回拍外滩最完整',lat:31.247305,lng:121.49896,k:'poi'},
+hotel2:{n:'弗思特逸住（江苏路）',t:'22:20',s:'东诸安浜路 76 号，双床房 1 晚',lat:31.218409,lng:121.435097,k:'hotel'},
+jiangsu:{n:'江苏路站',t:'09:30',s:'2 / 11 号线换乘站',lat:31.220226,lng:121.431281,k:'metro'},
+jiaoda:{n:'交通大学站',t:'09:40',s:'11 号线 1 站，7 号口出',lat:31.202105,lng:121.434653,k:'metro'},
+wukang:{n:'武康大楼',t:'09:50',s:'1924 年船形公寓，南侧 50 米拍全',lat:31.204459,lng:121.438231,k:'poi'},
+anfu:{n:'安福路 · 话剧艺术中心',t:'12:00',s:'独立书店与买手店，午饭在这段',lat:31.213708,lng:121.441137,k:'poi'},
+julu:{n:'巨鹿路 758 号',t:'13:40',s:'老厂房创意园，巨富长起点',lat:31.22044,lng:121.4515,k:'poi'},
+guotai:{n:'国泰电影院',t:'16:40',s:'1932 年老影院，陕西南路口',lat:31.217908,lng:121.461336,k:'poi'},
+changshu:{n:'常熟路站',t:'19:00',s:'1 / 7 号线，返程进站',lat:31.213497,lng:121.450248,k:'metro'},
+xujiahui:{n:'徐家汇站',t:'19:10',s:'1 / 11 号线换乘',lat:31.194311,lng:121.436826,k:'metro'},
+xinzhuang:{n:'莘庄站',t:'20:20',s:'1 号线换 5 号线',lat:31.110924,lng:121.38538,k:'metro'}};
+const DAYS=[
+{id:'d1',no:'D1',mmdd:'12.09',date:'12月9日',wd:'周三',title:'深夜抵沪，睡在乐园旁',hex:'#6E8BFF',
+stops:[{k:'pvg',time:'23:25',tag:'落地'},{k:'hotel1',time:'00:05',tag:'入住'}],
+legs:[{a:'pvg',b:'hotel1',mode:'taxi',label:'打车 / 酒店接机 · 25–30 分钟 · 21.6 公里'}],
+line:'23:25 落地，00:05 进房，全程 21.6 公里，深夜直接走高速最省事。'},
+{id:'d2',no:'D2',mmdd:'12.10',date:'12月10日',wd:'周四',title:'迪士尼一整天',hex:'#FF8A3D',
+stops:[{k:'hotel1',time:'07:20',tag:'出发'},{k:'disney',time:'08:00',tag:'入园'},{k:'home',time:'21:30',tag:'到家'}],
+legs:[{a:'hotel1',b:'disney',mode:'taxi',label:'接驳车或打车 · 16 分钟 · 8.2 公里'},{a:'disney',b:'home',mode:'metro',label:'11 → 1 → 5 号线 · 约 1 小时 40 分'}],
+line:'07:20 出门，08:00 进园，20:00 看完烟花再走，21:30 到家。'},
+{id:'d3',no:'D3',mmdd:'12.11',date:'12月11日',wd:'周五',title:'外滩夜色与北外滩',hex:'#FF5D8F',
+stops:[{k:'home',time:'19:00',tag:'出发'},{k:'nanjing',time:'20:05',tag:'出站'},{k:'chenyi',time:'20:10',tag:'夜景'},{k:'waibaidu',time:'20:40',tag:'过桥'},{k:'zhapu',time:'21:20',tag:'机位'},{k:'beiwaitan',time:'21:40',tag:'加逛'},{k:'hotel2',time:'22:20',tag:'入住'}],
+legs:[{a:'home',b:'nanjing',mode:'metro',label:'5 → 1 号线 · 约 1 小时 10 分'},{a:'nanjing',b:'chenyi',mode:'walk',label:'645 米 · 10 分钟'},{a:'chenyi',b:'waibaidu',mode:'walk',label:'569 米 · 8 分钟'},{a:'waibaidu',b:'zhapu',mode:'walk',label:'386 米 · 6 分钟'},{a:'zhapu',b:'beiwaitan',mode:'walk',label:'1.3 公里 · 19 分钟'},{a:'beiwaitan',b:'hotel2',mode:'taxi',label:'打车 · 约 20 分钟'}],
+line:'19:00 出门，20:10 到江边，22:00 熄灯，22:20 进江苏路的房间。'},
+{id:'d4',no:'D4',mmdd:'12.12',date:'12月12日',wd:'周六',title:'梧桐区 Citywalk',hex:'#2BB7A8',
+stops:[{k:'hotel2',time:'09:00',tag:'早餐'},{k:'jiangsu',time:'09:30',tag:'进站'},{k:'jiaoda',time:'09:40',tag:'换乘'},{k:'wukang',time:'09:50',tag:'起点'},{k:'anfu',time:'12:00',tag:'午饭'},{k:'julu',time:'13:40',tag:'巨富长'},{k:'guotai',time:'16:40',tag:'收尾'},{k:'changshu',time:'19:00',tag:'返程'},{k:'xujiahui',time:'19:10',tag:'换乘'},{k:'hotel2',time:'19:20',tag:'取行李'},{k:'xinzhuang',time:'20:20',tag:'换 5 号线'},{k:'home',time:'20:45',tag:'到家'}],
+legs:[{a:'hotel2',b:'jiangsu',mode:'walk',label:'555 米 · 8 分钟'},{a:'jiangsu',b:'jiaoda',mode:'metro',label:'11 号线 1 站'},{a:'jiaoda',b:'wukang',mode:'walk',label:'530 米 · 8 分钟'},{a:'wukang',b:'anfu',mode:'walk',label:'1.3 公里 · 20 分钟'},{a:'anfu',b:'julu',mode:'walk',label:'1.5 公里 · 23 分钟'},{a:'julu',b:'guotai',mode:'walk',label:'1.4 公里 · 20 分钟'},{a:'guotai',b:'changshu',mode:'walk',label:'1.0 公里 · 15 分钟'},{a:'changshu',b:'xujiahui',mode:'metro',label:'1 号线 1 站'},{a:'xujiahui',b:'hotel2',mode:'metro',label:'11 号线 2 站 · 回店取行李'},{a:'hotel2',b:'xujiahui',mode:'metro',label:'11 号线 2 站'},{a:'xujiahui',b:'xinzhuang',mode:'metro',label:'1 号线 · 往莘庄'},{a:'xinzhuang',b:'home',mode:'metro',label:'5 号线 · 往肖塘'}],
+line:'09:30 出门，10:00 武康大楼，一路走到陕西南路，19:20 回店取行李，20:45 到家。'},
+{id:'d5',no:'D5',mmdd:'12.13',date:'12月13日',wd:'周日',title:'休整 · 返程',hex:'#9AA6B2',
+stops:[{k:'home',time:'16:00',tag:'出发'},{k:'pvg',time:'17:50',tag:'抵达'},{k:'pvg',time:'19:10',tag:'起飞'}],
+legs:[{a:'home',b:'pvg',mode:'metro',label:'5 → 1 → 2 号线 · 约 1 小时 50 分'}],
+line:'16:00 出门是底线，17:50 到 T2，18:25 前完成托运，19:10 起飞。'}];
+
+const map=L.map('map',{center:[31.19,121.5],zoom:11,minZoom:9,maxZoom:18});
+L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',{subdomains:['1','2','3','4'],maxZoom:18,attribution:'地图数据 © 高德地图'}).addTo(map);
+L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
+let layer=L.layerGroup().addTo(map),markers=[],current='all';
+const dist=(a,b)=>{const R=6371000,r=x=>x*Math.PI/180,dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);const s=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(s))};
+function iconFor(i,color,kind){const solid=['hotel','home','airport'].includes(kind);const ch=kind==='hotel'?'宿':kind==='home'?'家':kind==='airport'?'机':kind==='metro'?'站':i;
+return L.divIcon({className:'mk',html:`<div class="mk-in ${solid?'solid':''}" style="--c:${color}">${ch}</div>`,iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-16]})}
+function drawDay(day,ov){day.legs.forEach(l=>{const a=P[l.a],b=P[l.b];
+const st=l.mode==='walk'?{color:day.hex,weight:ov?2.5:4.2,opacity:.95}:l.mode==='metro'?{color:day.hex,weight:ov?2.5:4.2,opacity:.85,dashArray:'9 7',className:'flow'}:{color:day.hex,weight:ov?2.5:4.2,opacity:.75,dashArray:'3 7'};
+L.polyline([[a.lat,a.lng],[b.lat,b.lng]],st).addTo(layer)});
+const seen={};day.stops.forEach((st,i)=>{const p=P[st.k];seen[st.k]=(seen[st.k]||0)+1;const n=seen[st.k];let lat=p.lat,lng=p.lng;
+if(n>1){const ang=(n-1)*2.2;lat+=0.0007*Math.cos(ang);lng+=0.0009*Math.sin(ang)}
+const m=L.marker([lat,lng],{icon:iconFor(i+1,day.hex,p.k),riseOnHover:true}).addTo(layer);
+m.bindPopup(`<div class="pop"><em>${day.no} · ${day.date} ${day.wd} ${st.time}</em><b>${p.n}</b><p>${p.s}</p></div>`,{closeButton:false});
+markers.push({m,key:st.k,idx:i,dayId:day.id})})}
+function render(id){current=id;layer.clearLayers();markers=[];
+document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.dataset.id===id));
+if(id==='all'){DAYS.forEach(d=>drawDay(d,true));
+const all=DAYS.flatMap(d=>d.stops.map(s=>[P[s.k].lat,P[s.k].lng]));
+map.fitBounds(L.latLngBounds(all).pad(.12));
+renderAll();document.getElementById('sheetDate').textContent='五天总览';
+document.getElementById('sheetTitle').textContent='五个片区，四晚住宿';
+const w=DAYS.reduce((s,d)=>s+d.legs.filter(l=>l.mode==='walk').reduce((x,l)=>x+dist(P[l.a],P[l.b]),0),0);
+document.getElementById('sheetStat').textContent='步行约 '+(w/1000).toFixed(1)+' 公里 · 5 天'}
+else{const day=DAYS.find(d=>d.id===id);drawDay(day);
+map.fitBounds(L.latLngBounds(day.stops.map(s=>[P[s.k].lat,P[s.k].lng])).pad(.18));
+renderTimeline(day);document.getElementById('sheetDate').textContent=day.no+' · '+day.date+' '+day.wd;
+document.getElementById('sheetTitle').textContent=day.title;
+let w=0,m=0;day.legs.forEach(l=>{if(l.mode==='walk')w+=dist(P[l.a],P[l.b]);if(l.mode==='metro')m++});
+document.getElementById('sheetStat').innerHTML='步行 '+(w/1000).toFixed(1)+' 公里<br>地铁 / 车 '+m+' 段'}
+document.getElementById('timeline').scrollTop=0}
+function renderTimeline(day){const el=document.getElementById('timeline');
+el.innerHTML=day.stops.map((st,i)=>{const p=P[st.k];return `<li class="tl" data-idx="${i}" style="--c:${day.hex}"><span class="time">${st.time}</span><span class="rail"><em></em></span><div class="body"><b>${p.n}${st.tag?`<span class="tag">${st.tag}</span>`:''}</b><span>${p.s}</span></div></li>`}).join('')
++`<li class="tl" style="--c:${day.hex};cursor:default"><span class="time"></span><span class="rail"></span><div class="body"><span>${day.line}</span></div></li>`;
+bindDay(day)}
+function renderAll(){const el=document.getElementById('timeline');
+el.innerHTML=DAYS.map(day=>`<li class="daygroup" style="--c:${day.hex}"><i></i>${day.no} · ${day.date} ${day.wd}　${day.title}</li>`+
+day.stops.map((st,i)=>{const p=P[st.k];return `<li class="tl" data-day="${day.id}" data-idx="${i}" style="--c:${day.hex}"><span class="time">${st.time}</span><span class="rail"><em></em></span><div class="body"><b>${p.n}</b><span>${p.s}</span></div></li>`}).join('')).join('');
+el.querySelectorAll('.tl[data-idx]').forEach(li=>li.onclick=()=>{const d=DAYS.find(x=>x.id===li.dataset.day);const i=+li.dataset.idx;const p=P[d.stops[i].k];
+map.flyTo([p.lat,p.lng],15.5,{duration:.9});markers.find(m=>m.dayId===d.id&&m.idx===i)?.m.openPopup()})}
+function bindDay(day){document.querySelectorAll('#timeline .tl[data-idx]').forEach(li=>{
+li.onclick=()=>{document.querySelectorAll('#timeline .tl').forEach(x=>x.classList.remove('active'));li.classList.add('active');
+const p=P[day.stops[+li.dataset.idx].k];map.flyTo([p.lat,p.lng],16,{duration:.9});
+markers.find(m=>m.dayId===day.id&&m.idx===+li.dataset.idx)?.m.openPopup()}})}
+const daysEl=document.getElementById('days');
+daysEl.innerHTML='<button class="chip active" data-id="all"><b>全部</b><span class="dt">总览</span></button>'+
+DAYS.map(d=>`<button class="chip" data-id="${d.id}" style="--c:${d.hex}"><i></i><b>${d.no}</b><span class="dt">${d.mmdd}</span></button>`).join('');
+daysEl.onclick=e=>{const c=e.target.closest('.chip');if(c)render(c.dataset.id)};
+render('all');setTimeout(()=>map.invalidateSize(),200);
+</script>
+</body>
+</html>
